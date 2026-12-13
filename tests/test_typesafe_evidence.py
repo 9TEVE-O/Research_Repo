@@ -90,3 +90,16 @@ def test_invalid_distribution_fails_closed():
     data["answers"]["source_support"]["probabilities"]["SUPPORTED"] = 0.5
     with pytest.raises(ClassificationError):
         classify(RECORD, api_key="key", opener=transport(data))
+
+
+@pytest.mark.parametrize("field", ["confidence", "probabilities"])
+@pytest.mark.parametrize("value", [10 ** 400, -(10 ** 400)], ids=["positive", "negative"])
+def test_oversized_integer_probability_fails_closed(field, value):
+    data = copy.deepcopy(RESPONSE)
+    answer = data["answers"]["source_support"]
+    if field == "confidence":
+        answer["confidence"] = value
+    else:
+        answer["probabilities"]["SUPPORTED"] = value
+    with pytest.raises(ClassificationError, match="Invalid probability or confidence"):
+        classify(RECORD, api_key="key", opener=transport(data))
